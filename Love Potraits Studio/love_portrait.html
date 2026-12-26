@@ -1,0 +1,2313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Love Letter Portrait · Reel Studio</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600&family=Inter:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,500;0,700;1,500&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #050307;
+      color: #f7e9f1;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+
+    #stage-wrap {
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 50% 42%, #13091a 0%, #050307 72%);
+      position: relative;
+      overflow: hidden;
+    }
+
+    canvas#stage {
+      display: block;
+      background: #050307;
+      touch-action: none;
+      transition: box-shadow 0.35s ease, border-radius 0.35s ease;
+    }
+
+    canvas#stage.reel-frame {
+      border-radius: 20px;
+      box-shadow: 0 0 0 1px rgba(255, 195, 226, 0.22), 0 24px 70px rgba(0, 0, 0, 0.78);
+    }
+
+    .glass-panel {
+      background: rgba(16, 8, 22, 0.72);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 196, 228, 0.18);
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.55);
+    }
+
+    .studio-btn {
+      background: rgba(255, 185, 222, 0.08);
+      border: 1px solid rgba(255, 195, 226, 0.16);
+      color: #fce7f3;
+      transition: all 0.2s ease;
+    }
+
+    .studio-btn:hover {
+      background: rgba(255, 175, 218, 0.18);
+      border-color: rgba(255, 195, 226, 0.36);
+      color: #ffffff;
+    }
+
+    .studio-btn.active {
+      background: linear-gradient(135deg, rgba(244, 114, 182, 0.34), rgba(192, 132, 252, 0.3));
+      border-color: rgba(255, 182, 220, 0.58);
+      color: #ffffff;
+      box-shadow: 0 0 16px rgba(244, 114, 182, 0.25);
+    }
+
+    .studio-btn.full-color-active {
+      background: linear-gradient(135deg, rgba(255, 126, 179, 0.34), rgba(255, 200, 124, 0.28), rgba(125, 211, 252, 0.32), rgba(196, 140, 255, 0.34));
+      border-color: rgba(255, 214, 170, 0.78);
+      color: #ffffff;
+      box-shadow: 0 0 18px rgba(255, 148, 200, 0.42), inset 0 0 10px rgba(255, 232, 190, 0.2);
+    }
+
+    .studio-btn.recording {
+      background: rgba(239, 68, 68, 0.28);
+      border-color: rgba(248, 113, 113, 0.75);
+      color: #fecaca;
+      animation: recPulse 1.2s ease-in-out infinite;
+    }
+
+    @keyframes recPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.45); }
+      50% { box-shadow: 0 0 0 8px rgba(239, 68, 68, 0); }
+    }
+
+    /* Custom rose-gold range slider */
+    input[type="range"].rose-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255, 196, 228, 0.22);
+      outline: none;
+    }
+
+    input[type="range"].rose-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #f9a8d4;
+      border: 2px solid #fff1f2;
+      cursor: pointer;
+      box-shadow: 0 0 8px rgba(249, 168, 212, 0.6);
+    }
+
+    #studio-ui {
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+
+    body.clean-mode #studio-ui {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(14px);
+    }
+
+    body.clean-mode #settings-drawer {
+      opacity: 0 !important;
+      pointer-events: none !important;
+      transform: translateX(110%) !important;
+    }
+
+    /* Settings Drawer (Right side on desktop, bottom sheet on mobile) */
+    #settings-drawer {
+      transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease;
+    }
+
+    #settings-drawer.drawer-closed {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(105%);
+    }
+
+    @media (min-width: 768px) {
+      #settings-drawer.drawer-closed {
+        transform: translateX(108%);
+      }
+    }
+
+    .drawer-scroll::-webkit-scrollbar {
+      width: 5px;
+    }
+    .drawer-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .drawer-scroll::-webkit-scrollbar-thumb {
+      background: rgba(255, 196, 228, 0.24);
+      border-radius: 999px;
+    }
+
+    .settings-tab {
+      color: rgba(252, 231, 243, 0.65);
+      transition: all 0.2s ease;
+    }
+    .settings-tab:hover {
+      color: #ffffff;
+    }
+    .settings-tab.active {
+      background: linear-gradient(135deg, rgba(244, 114, 182, 0.32), rgba(192, 132, 252, 0.28));
+      color: #ffffff;
+      border-color: rgba(255, 182, 220, 0.5);
+    }
+
+    .theme-swatch {
+      transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+    }
+    .theme-swatch:hover {
+      transform: translateY(-1px);
+    }
+    .theme-swatch.active {
+      border-color: #ffffff !important;
+      box-shadow: 0 0 0 2px rgba(244, 114, 182, 0.55);
+    }
+
+    .studio-input {
+      background: rgba(8, 4, 12, 0.65);
+      border: 1px solid rgba(255, 196, 228, 0.2);
+      color: #fce7f3;
+      outline: none;
+      transition: border-color 0.2s ease;
+    }
+    .studio-input:focus {
+      border-color: rgba(249, 168, 212, 0.65);
+    }
+
+    #clean-exit-hint {
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.35s ease;
+    }
+
+    body.clean-mode #clean-exit-hint.visible {
+      opacity: 0.85;
+      pointer-events: auto;
+    }
+
+    #toast {
+      opacity: 0;
+      pointer-events: none;
+      transform: translate(-50%, 10px);
+      transition: opacity 0.3s ease, transform 0.3s ease;
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+  </style>
+</head>
+<body>
+  <!-- Main Stage Wrapper -->
+  <div id="stage-wrap">
+    <canvas id="stage"></canvas>
+  </div>
+
+  <!-- Toast Notification (replaces alert) -->
+  <div id="toast" class="glass-panel fixed top-5 left-1/2 z-40 rounded-full px-4 py-2 text-xs text-pink-100 tracking-wide whitespace-nowrap"></div>
+
+  <!-- Clean Mode Exit Pill -->
+  <button id="clean-exit-hint" class="glass-panel fixed bottom-5 right-5 z-30 rounded-full px-3.5 py-1.5 text-[11px] text-pink-100/90 hover:text-white cursor-pointer">
+    Press <span class="font-semibold text-pink-300">H</span> or tap to show controls
+  </button>
+
+  <!-- Floating Reel Studio Toolbar -->
+  <div id="studio-ui" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-30 w-[96vw] max-w-4xl px-2">
+    <div class="glass-panel rounded-2xl p-2 sm:p-2.5 flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 text-xs">
+      <!-- Upload Photo -->
+      <label class="studio-btn active rounded-xl px-3 py-2 flex items-center gap-1.5 cursor-pointer font-medium">
+        <span>📷</span>
+        <span>Upload Photo</span>
+        <input id="file-input" type="file" accept="image/*" hidden />
+      </label>
+
+      <!-- Mode Toggle: Story Reel vs Interactive -->
+      <div class="flex items-center rounded-xl p-0.5 bg-black/35 border border-pink-200/15">
+        <button id="btn-story" class="studio-btn active rounded-lg px-2.5 py-1.5 cursor-pointer border-0">Story Reel</button>
+        <button id="btn-interactive" class="studio-btn rounded-lg px-2.5 py-1.5 cursor-pointer border-0 bg-transparent">Interactive</button>
+      </div>
+
+      <!-- Play / Pause -->
+      <button id="btn-playpause" class="studio-btn rounded-xl px-2.5 py-2 flex items-center gap-1 cursor-pointer" title="Play / Pause Story">
+        <span id="playpause-icon">⏸</span>
+      </button>
+
+      <!-- Replay Story -->
+      <button id="btn-replay" class="studio-btn rounded-xl px-2.5 py-2 flex items-center gap-1 cursor-pointer" title="Replay 5-phase story">
+        <span>↺</span>
+        <span class="hidden sm:inline">Replay</span>
+      </button>
+
+      <!-- Layout Toggle: Full Canvas vs 9:16 Reel -->
+      <button id="btn-layout" class="studio-btn rounded-xl px-3 py-2 flex items-center gap-1.5 cursor-pointer" title="Toggle 9:16 Reel frame">
+        <span>📱</span>
+        <span id="layout-label">Full Canvas</span>
+      </button>
+
+      <!-- Full Colour Toggle -->
+      <button id="btn-fullcolor" class="studio-btn rounded-xl px-3 py-2 flex items-center gap-1.5 cursor-pointer font-medium" title="Render entire portrait in vibrant full photo colour">
+        <span>🌈</span>
+        <span>Full Colour</span>
+      </button>
+
+      <!-- Settings Drawer Toggle -->
+      <button id="btn-settings" class="studio-btn rounded-xl px-3 py-2 flex items-center gap-1.5 cursor-pointer font-medium" title="Open Settings Drawer">
+        <span>⚙️</span>
+        <span>Settings</span>
+      </button>
+
+      <!-- Save PNG -->
+      <button id="btn-save" class="studio-btn rounded-xl px-2.5 py-2 flex items-center gap-1 cursor-pointer" title="Download PNG snapshot">
+        <span>⬇</span>
+        <span class="hidden sm:inline">PNG</span>
+      </button>
+
+      <!-- Record WebM Reel -->
+      <button id="btn-record" class="studio-btn rounded-xl px-3 py-2 flex items-center gap-1.5 cursor-pointer" title="Record WebM video">
+        <span id="rec-dot" class="w-2 h-2 rounded-full bg-rose-400"></span>
+        <span id="rec-label">Record</span>
+      </button>
+
+      <!-- Clean Mode (H) -->
+      <button id="btn-clean" class="studio-btn rounded-xl px-2.5 py-2 flex items-center gap-1 cursor-pointer" title="Hide UI for recording (H)">
+        <span>✨</span>
+        <span class="hidden md:inline">Clean (H)</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Collapsible Glassmorphic Settings Drawer -->
+  <aside id="settings-drawer" class="drawer-closed glass-panel fixed z-40 bottom-0 left-0 right-0 md:left-auto md:top-4 md:right-4 md:bottom-24 md:w-[340px] max-h-[76vh] md:max-h-none rounded-t-3xl md:rounded-2xl flex flex-col overflow-hidden">
+    <!-- Drawer Header -->
+    <div class="px-4 py-3 border-b border-pink-200/15 flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <span class="text-sm">⚙️</span>
+        <h2 class="text-xs font-semibold tracking-wider uppercase text-pink-100">Studio Settings</h2>
+      </div>
+      <button id="btn-close-settings" class="studio-btn rounded-lg px-2 py-1 text-xs cursor-pointer" title="Close Settings">✕</button>
+    </div>
+
+    <!-- Tabs -->
+    <div class="px-3 pt-2.5 pb-2 border-b border-pink-200/10 grid grid-cols-3 gap-1.5 text-[11px] font-medium">
+      <button data-tab="photo" class="settings-tab active rounded-xl py-1.5 px-2 border border-transparent cursor-pointer">Photo &amp; Look</button>
+      <button data-tab="text" class="settings-tab rounded-xl py-1.5 px-2 border border-transparent cursor-pointer">Text &amp; Words</button>
+      <button data-tab="effects" class="settings-tab rounded-xl py-1.5 px-2 border border-transparent cursor-pointer">Effects &amp; Story</button>
+    </div>
+
+    <!-- Scrollable Tab Body -->
+    <div class="drawer-scroll flex-1 overflow-y-auto p-4 space-y-4 text-xs">
+      <!-- TAB 1: PHOTO & LOOK -->
+      <div id="tab-photo" class="space-y-3.5">
+        <!-- Face Clarity -->
+        <div>
+          <div class="flex justify-between mb-1">
+            <span class="text-pink-100/90">Face Clarity</span>
+            <span id="val-clarity" class="text-pink-300 font-mono text-[11px]">30%</span>
+          </div>
+          <input id="set-clarity" type="range" min="0" max="75" step="1" value="30" class="rose-slider w-full" />
+        </div>
+
+        <!-- Brightness / Lift -->
+        <div>
+          <div class="flex justify-between mb-1">
+            <span class="text-pink-100/90">Brightness / Lift</span>
+            <span id="val-brightness" class="text-pink-300 font-mono text-[11px]">1.08</span>
+          </div>
+          <input id="set-brightness" type="range" min="0.65" max="1.45" step="0.02" value="1.08" class="rose-slider w-full" />
+        </div>
+
+        <!-- Contrast -->
+        <div>
+          <div class="flex justify-between mb-1">
+            <span class="text-pink-100/90">Contrast</span>
+            <span id="val-contrast" class="text-pink-300 font-mono text-[11px]">1.18</span>
+          </div>
+          <input id="set-contrast" type="range" min="0.80" max="1.70" step="0.02" value="1.18" class="rose-slider w-full" />
+        </div>
+
+        <!-- Colour Saturation -->
+        <div>
+          <div class="flex justify-between mb-1">
+            <span class="text-pink-100/90">Colour Saturation</span>
+            <span id="val-saturation" class="text-pink-300 font-mono text-[11px]">1.30</span>
+          </div>
+          <input id="set-saturation" type="range" min="0.50" max="2.00" step="0.05" value="1.30" class="rose-slider w-full" />
+        </div>
+
+        <!-- Vignette Strength -->
+        <div>
+          <div class="flex justify-between mb-1">
+            <span class="text-pink-100/90">Vignette Strength</span>
+            <span id="val-vignette" class="text-pink-300 font-mono text-[11px]">75%</span>
+          </div>
+          <input id="set-vignette" type="range" min="0" max="100" step="1" value="75" class="rose-slider w-full" />
+        </div>
+
+        <!-- Base Tone / Colour Theme Presets -->
+        <div class="pt-1">
+          <div class="text-pink-100/90 mb-2">Base Tone Theme</div>
+          <div class="grid grid-cols-5 gap-2">
+            <button data-theme="rose" class="theme-swatch active rounded-xl p-1.5 border border-pink-200/25 bg-black/40 flex flex-col items-center gap-1 cursor-pointer" title="Rose Silver">
+              <span class="w-6 h-6 rounded-full" style="background: linear-gradient(135deg, #ffd6ea, #b48ea4);"></span>
+              <span class="text-[9px] text-pink-100/80">Rose</span>
+            </button>
+            <button data-theme="gold" class="theme-swatch rounded-xl p-1.5 border border-pink-200/25 bg-black/40 flex flex-col items-center gap-1 cursor-pointer" title="Warm Gold">
+              <span class="w-6 h-6 rounded-full" style="background: linear-gradient(135deg, #ffe5a8, #b88c52);"></span>
+              <span class="text-[9px] text-pink-100/80">Gold</span>
+            </button>
+            <button data-theme="cyan" class="theme-swatch rounded-xl p-1.5 border border-pink-200/25 bg-black/40 flex flex-col items-center gap-1 cursor-pointer" title="Midnight Cyan">
+              <span class="w-6 h-6 rounded-full" style="background: linear-gradient(135deg, #a5f3fc, #4b7c96);"></span>
+              <span class="text-[9px] text-pink-100/80">Cyan</span>
+            </button>
+            <button data-theme="lavender" class="theme-swatch rounded-xl p-1.5 border border-pink-200/25 bg-black/40 flex flex-col items-center gap-1 cursor-pointer" title="Lavender Dream">
+              <span class="w-6 h-6 rounded-full" style="background: linear-gradient(135deg, #e9d5ff, #8b68b8);"></span>
+              <span class="text-[9px] text-pink-100/80">Lilac</span>
+            </button>
+            <button data-theme="bw" class="theme-swatch rounded-xl p-1.5 border border-pink-200/25 bg-black/40 flex flex-col items-center gap-1 cursor-pointer" title="Pure B&W">
+              <span class="w-6 h-6 rounded-full" style="background: linear-gradient(135deg, #ffffff, #737373);"></span>
+              <span class="text-[9px] text-pink-100/80">B&amp;W</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Background Removal -->
+        <div class="pt-1 p-3 rounded-xl bg-black/30 border border-pink-200/15 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-pink-100/90">Background Removal</span>
+            <button id="btn-bg" class="studio-btn rounded-lg px-2.5 py-1 text-[11px] cursor-pointer">Off</button>
+          </div>
+          <div id="bg-slider-wrap" class="opacity-45 transition-opacity">
+            <div class="flex justify-between mb-1">
+              <span class="text-pink-100/75 text-[11px]">BG Sensitivity</span>
+              <span id="bg-val" class="text-pink-300 font-mono text-[11px]">38</span>
+            </div>
+            <input id="bg-threshold" type="range" min="15" max="70" step="1" value="38" class="rose-slider w-full" />
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: TEXT & WORDS -->
+      <div id="tab-text" class="hidden space-y-3.5">
+        <!-- Font Size -->
+        <div>
+          <div class="flex justify-between mb-1">
+            <span class="text-pink-100/90">Font Size</span>
+            <span id="val-fontsize" class="text-pink-300 font-mono text-[11px]">7.8px</span>
+          </div>
+          <input id="set-fontsize" type="range" min="5.5" max="14" step="0.1" value="7.8" class="rose-slider w-full" />
+        </div>
+
+        <!-- Line Density / Spacing -->
+        <div>
+          <div class="flex justify-between mb-1">
+            <span class="text-pink-100/90">Line Density / Spacing</span>
+            <span id="val-linedensity" class="text-pink-300 font-mono text-[11px]">1.12x</span>
+          </div>
+          <input id="set-linedensity" type="range" min="0.95" max="1.55" step="0.01" value="1.12" class="rose-slider w-full" />
+        </div>
+
+        <!-- Font Family -->
+        <div>
+          <label for="set-fontfamily" class="block text-pink-100/90 mb-1.5">Font Family</label>
+          <select id="set-fontfamily" class="studio-input w-full rounded-xl px-3 py-2 text-xs cursor-pointer">
+            <option value='"Cormorant Garamond", Georgia, serif'>Cormorant Garamond</option>
+            <option value='"Playfair Display", Georgia, serif'>Playfair Display</option>
+            <option value='"Inter", system-ui, sans-serif'>Inter</option>
+            <option value='"Courier New", monospace'>Courier New</option>
+          </select>
+        </div>
+
+        <!-- Word Source Toggle -->
+        <div>
+          <div class="text-pink-100/90 mb-1.5">Word Source</div>
+          <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-black/35 border border-pink-200/15">
+            <button id="btn-src-52" class="studio-btn active rounded-lg py-1.5 text-[11px] cursor-pointer border-0">52 Languages</button>
+            <button id="btn-src-custom" class="studio-btn rounded-lg py-1.5 text-[11px] cursor-pointer border-0 bg-transparent">Custom Words</button>
+          </div>
+        </div>
+
+        <!-- Custom Words Textarea -->
+        <div id="custom-words-wrap" class="opacity-55 transition-opacity">
+          <label for="set-customwords" class="block text-pink-100/85 mb-1">Custom Words (comma or newline)</label>
+          <textarea id="set-customwords" rows="3" class="studio-input w-full rounded-xl p-2.5 text-xs resize-none" placeholder="My Love, Forever, Always, You &amp; Me">My Love, Forever, Always, You &amp; Me, Soulmate</textarea>
+        </div>
+
+        <!-- Opening Sentence -->
+        <div>
+          <label for="set-opening" class="block text-pink-100/90 mb-1">Opening Sentence</label>
+          <input id="set-opening" type="text" class="studio-input w-full rounded-xl px-3 py-2 text-xs" value="Every word is a quiet way of saying I love you — in 52 languages." />
+        </div>
+
+        <!-- Subtitle -->
+        <div>
+          <label for="set-subtitle" class="block text-pink-100/90 mb-1">Opening Subtitle</label>
+          <input id="set-subtitle" type="text" class="studio-input w-full rounded-xl px-3 py-2 text-xs" value="LOVE LETTER PORTRAIT" />
+        </div>
+      </div>
+
+      <!-- TAB 3: EFFECTS & STORY -->
+      <div id="tab-effects" class="hidden space-y-3.5">
+        <!-- Spotlight Radius -->
+        <div>
+          <div class="flex justify-between mb-1">
+            <span class="text-pink-100/90">Spotlight Radius</span>
+            <span id="val-radius" class="text-pink-300 font-mono text-[11px]">105px</span>
+          </div>
+          <input id="set-radius" type="range" min="45" max="220" step="1" value="105" class="rose-slider w-full" />
+        </div>
+
+        <!-- Word Glow Intensity -->
+        <div>
+          <div class="flex justify-between mb-1">
+            <span class="text-pink-100/90">Word Glow Intensity</span>
+            <span id="val-glow" class="text-pink-300 font-mono text-[11px]">12</span>
+          </div>
+          <input id="set-glow" type="range" min="0" max="24" step="1" value="12" class="rose-slider w-full" />
+        </div>
+
+        <!-- Float Motion Amplitude -->
+        <div>
+          <div class="flex justify-between mb-1">
+            <span class="text-pink-100/90">Float Motion Amplitude</span>
+            <span id="val-float" class="text-pink-300 font-mono text-[11px]">5.5</span>
+          </div>
+          <input id="set-float" type="range" min="0" max="14" step="0.5" value="5.5" class="rose-slider w-full" />
+        </div>
+
+        <!-- Story Speed -->
+        <div>
+          <div class="flex justify-between mb-1">
+            <span class="text-pink-100/90">Story Speed</span>
+            <span id="val-speed" class="text-pink-300 font-mono text-[11px]">1.0x</span>
+          </div>
+          <input id="set-speed" type="range" min="0.5" max="2.0" step="0.1" value="1.0" class="rose-slider w-full" />
+        </div>
+
+        <!-- Max Story Zoom -->
+        <div>
+          <div class="flex justify-between mb-1">
+            <span class="text-pink-100/90">Max Story Zoom</span>
+            <span id="val-maxzoom" class="text-pink-300 font-mono text-[11px]">3.1x</span>
+          </div>
+          <input id="set-maxzoom" type="range" min="1.6" max="4.0" step="0.1" value="3.1" class="rose-slider w-full" />
+        </div>
+
+        <!-- Feature Toggles -->
+        <div class="pt-1 space-y-2">
+          <div class="flex items-center justify-between p-2.5 rounded-xl bg-black/30 border border-pink-200/10">
+            <span class="text-pink-100/90">Ambient Sparkles</span>
+            <button id="tog-sparkles" class="studio-btn active rounded-lg px-2.5 py-1 text-[11px] cursor-pointer">On</button>
+          </div>
+          <div class="flex items-center justify-between p-2.5 rounded-xl bg-black/30 border border-pink-200/10">
+            <span class="text-pink-100/90">Language Pill</span>
+            <button id="tog-pill" class="studio-btn active rounded-lg px-2.5 py-1 text-[11px] cursor-pointer">On</button>
+          </div>
+          <div class="flex items-center justify-between p-2.5 rounded-xl bg-black/30 border border-pink-200/10">
+            <span class="text-pink-100/90">Language Counter</span>
+            <button id="tog-counter" class="studio-btn active rounded-lg px-2.5 py-1 text-[11px] cursor-pointer">On</button>
+          </div>
+          <div class="flex items-center justify-between p-2.5 rounded-xl bg-black/30 border border-pink-200/10">
+            <span class="text-pink-100/90">Cursor Trail</span>
+            <button id="tog-trail" class="studio-btn active rounded-lg px-2.5 py-1 text-[11px] cursor-pointer">On</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Drawer Footer -->
+    <div class="px-4 py-3 border-t border-pink-200/15 bg-black/25">
+      <button id="btn-reset-defaults" class="studio-btn w-full rounded-xl py-2 text-xs font-medium flex items-center justify-center gap-1.5 cursor-pointer">
+        <span>↺</span>
+        <span>Reset Defaults</span>
+      </button>
+    </div>
+  </aside>
+
+  <script>
+    // ============================================================
+    //  52 LANGUAGES DATASET ("I love you" across the world)
+    // ============================================================
+    const LANGUAGES = [
+      { text: 'I love you', lang: 'English' },
+      { text: 'मैं तुमसे प्यार करता हूँ', lang: 'Hindi' },
+      { text: 'હું તને પ્રેમ કરું છું', lang: 'Gujarati' },
+      { text: 'আমি তোমাকে ভালোবাসি', lang: 'Bengali' },
+      { text: "Je t'aime", lang: 'French' },
+      { text: 'Te amo', lang: 'Spanish' },
+      { text: 'Ti amo', lang: 'Italian' },
+      { text: 'Ich liebe dich', lang: 'German' },
+      { text: '사랑해', lang: 'Korean' },
+      { text: '愛してる', lang: 'Japanese' },
+      { text: 'Seni seviyorum', lang: 'Turkish' },
+      { text: 'Eu te amo', lang: 'Portuguese' },
+      { text: 'Я тебя люблю', lang: 'Russian' },
+      { text: 'أحبك', lang: 'Arabic' },
+      { text: '我爱你', lang: 'Mandarin' },
+      { text: 'நான் உன்னை காதலிக்கிறேன்', lang: 'Tamil' },
+      { text: 'నేను నిన్ను ప్రేమిస్తున్నాను', lang: 'Telugu' },
+      { text: 'मी तुझ्यावर प्रेम करतो', lang: 'Marathi' },
+      { text: 'ਮੈਂ ਤੈਨੂੰ ਪਿਆਰ ਕਰਦਾ ਹਾਂ', lang: 'Punjabi' },
+      { text: 'میں تم سے پیار کرتا ہوں', lang: 'Urdu' },
+      { text: 'Σ’ αγαπώ', lang: 'Greek' },
+      { text: 'Ik hou van jou', lang: 'Dutch' },
+      { text: 'Jag älskar dig', lang: 'Swedish' },
+      { text: 'Jeg elsker deg', lang: 'Norwegian' },
+      { text: 'Kocham cię', lang: 'Polish' },
+      { text: 'Miluji tě', lang: 'Czech' },
+      { text: 'Anh yêu em', lang: 'Vietnamese' },
+      { text: 'ฉันรักคุณ', lang: 'Thai' },
+      { text: 'Aku cinta kamu', lang: 'Indonesian' },
+      { text: 'Mahal kita', lang: 'Filipino' },
+      { text: 'Nakupenda', lang: 'Swahili' },
+      { text: 'אני אוהב אותך', lang: 'Hebrew' },
+      { text: 'دوستت دارم', lang: 'Persian' },
+      { text: 'Я тебе кохаю', lang: 'Ukrainian' },
+      { text: 'Te iubesc', lang: 'Romanian' },
+      { text: 'Szeretlek', lang: 'Hungarian' },
+      { text: 'Minä rakastan sinua', lang: 'Finnish' },
+      { text: 'Jeg elsker dig', lang: 'Danish' },
+      { text: 'Tá grá agam duit', lang: 'Irish' },
+      { text: 'Tha gaol agam ort', lang: 'Scottish Gaelic' },
+      { text: 'Rwy’n dy garu di', lang: 'Welsh' },
+      { text: 'Te amo', lang: 'Latin' },
+      { text: 'Aloha au iā ʻoe', lang: 'Hawaiian' },
+      { text: 'Aroha ahau ki a koe', lang: 'Maori' },
+      { text: 'Ég elska þig', lang: 'Icelandic' },
+      { text: 'Volim te', lang: 'Croatian' },
+      { text: 'Волим те', lang: 'Serbian' },
+      { text: 'Обичам те', lang: 'Bulgarian' },
+      { text: 'Saya cinta padamu', lang: 'Malay' },
+      { text: 'म तिमीलाई माया गर्छु', lang: 'Nepali' },
+      { text: 'මම ඔයාට ආදරෙයි', lang: 'Sinhala' },
+      { text: 'მიყვარხარ', lang: 'Georgian' }
+    ];
+
+    const OPENING_SENTENCE = 'Every word is a quiet way of saying I love you — in 52 languages.';
+    const OPENING_SUBTITLE = 'LOVE LETTER PORTRAIT';
+    const STORY_DURATION = 24.5; // Total 5-phase seamless loop duration in seconds
+
+    // Base Tone / Monochrome Colour Theme Presets
+    const THEME_PRESETS = {
+      rose:     { r: 1.04, g: 0.96, b: 1.01 },
+      gold:     { r: 1.12, g: 0.99, b: 0.80 },
+      cyan:     { r: 0.82, g: 1.03, b: 1.14 },
+      lavender: { r: 1.04, g: 0.92, b: 1.14 },
+      bw:       { r: 1.00, g: 1.00, b: 1.00 }
+    };
+
+    const DEFAULT_SETTINGS = {
+      faceClarity: 0.30,
+      brightness: 1.08,
+      contrast: 1.18,
+      saturation: 1.30,
+      vignette: 0.75,
+      theme: 'rose',
+      removeBg: false,
+      bgThreshold: 38,
+      fontSize: 7.8,
+      lineDensity: 1.12,
+      fontFamily: '"Cormorant Garamond", Georgia, serif',
+      wordSource: '52',
+      customWords: 'My Love, Forever, Always, You & Me, Soulmate',
+      openingSentence: OPENING_SENTENCE,
+      openingSubtitle: OPENING_SUBTITLE,
+      spotlightRadius: 105,
+      wordGlow: 12,
+      floatAmp: 5.5,
+      storySpeed: 1.0,
+      maxStoryZoom: 3.1,
+      showSparkles: true,
+      showPill: true,
+      showCounter: true,
+      showTrail: true
+    };
+
+    // ============================================================
+    //  APPLICATION STATE
+    // ============================================================
+    const state = {
+      W: 0,
+      H: 0,
+      dpr: Math.min(window.devicePixelRatio || 1, 2),
+
+      mode: 'story',       // 'story' | 'interactive'
+      layout: 'full',      // 'full' | 'reel' (9:16)
+      fullColor: false,    // Toggle full vibrant photo colour across entire portrait
+      isPaused: false,
+      settingsOpen: false,
+      cleanMode: false,
+
+      ...DEFAULT_SETTINGS,
+
+      storyTime: 0,
+      lastFrameTs: 0,
+
+      // Camera state
+      camX: 0.5,
+      camY: 0.45,
+      camZoom: 1.0,
+      panX: 0,
+      panY: 0,
+
+      // Interactive camera targets
+      userPanX: 0,
+      userPanY: 0,
+      userZoom: 1.0,
+      isDragging: false,
+      dragStartX: 0,
+      dragStartY: 0,
+      dragPanStartX: 0,
+      dragPanStartY: 0,
+
+      // Pointer & guided cursor
+      pointer: { x: -999, y: -999, active: false },
+      trail: [],
+
+      // Portrait & typography data
+      sourceImage: null,
+      fontPx: 7.8,
+      hoverRadius: 105,
+      words: [],
+      discoveredLangs: new Set(),
+      activeWord: null,
+      activeLabelAlpha: 0,
+      pillScreenX: 0,
+      pillScreenY: 0,
+
+      // Ambient sparkles
+      sparkles: [],
+
+      // MediaRecorder state
+      recorder: null,
+      recordedChunks: [],
+      isRecording: false
+    };
+
+    // ============================================================
+    //  CANVAS REFERENCES
+    // ============================================================
+    const cv = document.getElementById('stage');
+    const ctx = cv.getContext('2d', { alpha: false });
+
+    const srcCanvas = document.createElement('canvas');
+    const srcCtx = srcCanvas.getContext('2d', { willReadFrequently: true });
+
+    const monoPhotoCanvas = document.createElement('canvas');
+    const monoPhotoCtx = monoPhotoCanvas.getContext('2d');
+
+    const colorPhotoCanvas = document.createElement('canvas');
+    const colorPhotoCtx = colorPhotoCanvas.getContext('2d');
+
+    const monoTextCanvas = document.createElement('canvas');
+    const monoTextCtx = monoTextCanvas.getContext('2d');
+
+    const colorTextCanvas = document.createElement('canvas');
+    const colorTextCtx = colorTextCanvas.getContext('2d');
+
+    const maskCanvas = document.createElement('canvas');
+    const maskCtx = maskCanvas.getContext('2d');
+
+    // ============================================================
+    //  MATH & UI HELPERS
+    // ============================================================
+    const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+    const lerp = (a, b, t) => a + (b - a) * t;
+    const smoothstep = (e0, e1, x) => {
+      const t = clamp((x - e0) / (e1 - e0), 0, 1);
+      return t * t * (3 - 2 * t);
+    };
+    const easeInOutCubic = (t) => {
+      t = clamp(t, 0, 1);
+      return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    };
+
+    function showToast(msg, duration = 2600) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => el.classList.remove('show'), duration);
+    }
+
+    // Debounced pixel-rebuild helper (~80ms) so slider dragging stays silky smooth
+    function scheduleRebuild() {
+      clearTimeout(scheduleRebuild._timer);
+      scheduleRebuild._timer = setTimeout(() => {
+        rebuildPortrait();
+      }, 80);
+    }
+
+    function getActiveWordPool() {
+      if (state.wordSource === 'custom') {
+        const items = state.customWords
+          .split(/[\n,]+/)
+          .map((s) => s.trim())
+          .filter(Boolean);
+        if (items.length > 0) {
+          return items.map((text) => ({ text, lang: 'Custom' }));
+        }
+      }
+      return LANGUAGES;
+    }
+
+    // ============================================================
+    //  BUILT-IN HIGH-CONTRAST PAINTED STUDIO FALLBACK PORTRAIT
+    // ============================================================
+    function createFallbackPortrait() {
+      const c = document.createElement('canvas');
+      c.width = 800;
+      c.height = 1060;
+      const g = c.getContext('2d');
+
+      // Deep velvet studio backdrop
+      g.fillStyle = '#07040a';
+      g.fillRect(0, 0, c.width, c.height);
+
+      // Soft warm rose backlight halo
+      const halo = g.createRadialGradient(400, 440, 65, 400, 440, 390);
+      halo.addColorStop(0, 'rgba(255, 198, 220, 0.25)');
+      halo.addColorStop(0.55, 'rgba(145, 75, 130, 0.09)');
+      halo.addColorStop(1, 'rgba(7, 4, 10, 0)');
+      g.fillStyle = halo;
+      g.fillRect(0, 0, c.width, c.height);
+
+      // Shoulders & neck
+      const neckGrad = g.createLinearGradient(210, 700, 590, 1060);
+      neckGrad.addColorStop(0, '#5e3245');
+      neckGrad.addColorStop(0.48, '#e6aa98');
+      neckGrad.addColorStop(1, '#341828');
+      g.fillStyle = neckGrad;
+      g.beginPath();
+      g.moveTo(115, 1060);
+      g.quadraticCurveTo(188, 810, 322, 775);
+      g.lineTo(328, 650);
+      g.lineTo(472, 650);
+      g.lineTo(478, 775);
+      g.quadraticCurveTo(612, 810, 685, 1060);
+      g.closePath();
+      g.fill();
+
+      // Collarbone catchlight
+      const collar = g.createLinearGradient(255, 805, 545, 835);
+      collar.addColorStop(0, 'rgba(255, 225, 210, 0)');
+      collar.addColorStop(0.5, 'rgba(255, 236, 222, 0.68)');
+      collar.addColorStop(1, 'rgba(255, 225, 210, 0)');
+      g.strokeStyle = collar;
+      g.lineWidth = 11;
+      g.beginPath();
+      g.moveTo(255, 832);
+      g.quadraticCurveTo(400, 872, 545, 832);
+      g.stroke();
+
+      // Hair volume
+      const hairBack = g.createRadialGradient(400, 390, 55, 400, 470, 315);
+      hairBack.addColorStop(0, '#522a40');
+      hairBack.addColorStop(0.58, '#291223');
+      hairBack.addColorStop(1, '#110610');
+      g.fillStyle = hairBack;
+      g.beginPath();
+      g.ellipse(400, 460, 240, 300, 0, 0, Math.PI * 2);
+      g.fill();
+
+      // Sculpted face with studio chiaroscuro
+      const faceGrad = g.createRadialGradient(348, 398, 26, 405, 475, 238);
+      faceGrad.addColorStop(0, '#ffefe3');
+      faceGrad.addColorStop(0.42, '#f2baa4');
+      faceGrad.addColorStop(0.78, '#b86d6a');
+      faceGrad.addColorStop(1, '#592737');
+      g.fillStyle = faceGrad;
+      g.beginPath();
+      g.moveTo(400, 234);
+      g.bezierCurveTo(554, 234, 576, 405, 548, 535);
+      g.bezierCurveTo(525, 642, 458, 712, 400, 718);
+      g.bezierCurveTo(342, 712, 275, 642, 252, 535);
+      g.bezierCurveTo(224, 405, 246, 234, 400, 234);
+      g.closePath();
+      g.fill();
+
+      // Cheekbone blush
+      const blushL = g.createRadialGradient(310, 512, 10, 310, 512, 74);
+      blushL.addColorStop(0, 'rgba(255, 118, 152, 0.46)');
+      blushL.addColorStop(1, 'rgba(255, 118, 152, 0)');
+      g.fillStyle = blushL;
+      g.fillRect(220, 430, 180, 170);
+
+      const blushR = g.createRadialGradient(490, 512, 10, 490, 512, 74);
+      blushR.addColorStop(0, 'rgba(255, 110, 158, 0.36)');
+      blushR.addColorStop(1, 'rgba(255, 110, 158, 0)');
+      g.fillStyle = blushR;
+      g.fillRect(400, 430, 180, 170);
+
+      // Nose bridge highlight & shadow
+      const noseHi = g.createLinearGradient(392, 375, 408, 545);
+      noseHi.addColorStop(0, 'rgba(255, 252, 246, 0.92)');
+      noseHi.addColorStop(0.7, 'rgba(255, 238, 228, 0.74)');
+      noseHi.addColorStop(1, 'rgba(255, 212, 198, 0.25)');
+      g.strokeStyle = noseHi;
+      g.lineWidth = 15;
+      g.lineCap = 'round';
+      g.beginPath();
+      g.moveTo(396, 392);
+      g.lineTo(398, 534);
+      g.stroke();
+
+      g.strokeStyle = 'rgba(90, 34, 46, 0.5)';
+      g.lineWidth = 6.5;
+      g.beginPath();
+      g.moveTo(372, 540);
+      g.quadraticCurveTo(400, 558, 428, 540);
+      g.stroke();
+
+      // Eyebrows
+      g.strokeStyle = '#260e1a';
+      g.lineWidth = 10.5;
+      g.lineCap = 'round';
+      g.beginPath();
+      g.moveTo(280, 402);
+      g.quadraticCurveTo(328, 375, 374, 396);
+      g.stroke();
+      g.beginPath();
+      g.moveTo(426, 396);
+      g.quadraticCurveTo(472, 375, 520, 402);
+      g.stroke();
+
+      // Expressive eyes
+      function paintEye(cx, cy) {
+        g.fillStyle = '#fff8f5';
+        g.beginPath();
+        g.moveTo(cx - 39, cy);
+        g.quadraticCurveTo(cx, cy - 26, cx + 39, cy);
+        g.quadraticCurveTo(cx, cy + 18, cx - 39, cy);
+        g.closePath();
+        g.fill();
+
+        const iris = g.createRadialGradient(cx, cy, 3, cx, cy, 16.5);
+        iris.addColorStop(0, '#120610');
+        iris.addColorStop(0.45, '#5e2d40');
+        iris.addColorStop(0.85, '#ad6474');
+        iris.addColorStop(1, '#1e0915');
+        g.fillStyle = iris;
+        g.beginPath();
+        g.arc(cx, cy, 16, 0, Math.PI * 2);
+        g.fill();
+
+        g.fillStyle = '#ffffff';
+        g.beginPath();
+        g.arc(cx - 5.5, cy - 5.5, 4.8, 0, Math.PI * 2);
+        g.fill();
+
+        g.strokeStyle = '#160610';
+        g.lineWidth = 5.5;
+        g.beginPath();
+        g.moveTo(cx - 42, cy + 1);
+        g.quadraticCurveTo(cx, cy - 28, cx + 42, cy + 1);
+        g.stroke();
+      }
+      paintEye(330, 442);
+      paintEye(470, 442);
+
+      // Soft smiling lips
+      const lipGrad = g.createLinearGradient(344, 592, 456, 646);
+      lipGrad.addColorStop(0, '#c83a62');
+      lipGrad.addColorStop(0.5, '#f56086');
+      lipGrad.addColorStop(1, '#a6264d');
+      g.fillStyle = lipGrad;
+      g.beginPath();
+      g.moveTo(346, 610);
+      g.quadraticCurveTo(376, 588, 400, 600);
+      g.quadraticCurveTo(424, 588, 454, 610);
+      g.quadraticCurveTo(400, 650, 346, 610);
+      g.closePath();
+      g.fill();
+
+      g.fillStyle = 'rgba(255, 230, 240, 0.72)';
+      g.beginPath();
+      g.ellipse(394, 622, 18, 5, 0, 0, Math.PI * 2);
+      g.fill();
+
+      // Hair foreground framing with rose-gold rim light
+      const hairRim = g.createLinearGradient(170, 210, 630, 580);
+      hairRim.addColorStop(0, '#ffa6cc');
+      hairRim.addColorStop(0.24, '#3d192e');
+      hairRim.addColorStop(0.76, '#2a1123');
+      hairRim.addColorStop(1, '#ffc89e');
+      g.strokeStyle = hairRim;
+      g.lineWidth = 32;
+      g.lineCap = 'round';
+      g.beginPath();
+      g.moveTo(394, 212);
+      g.bezierCurveTo(240, 232, 208, 398, 236, 590);
+      g.stroke();
+      g.beginPath();
+      g.moveTo(406, 212);
+      g.bezierCurveTo(560, 232, 592, 398, 564, 590);
+      g.stroke();
+
+      return c;
+    }
+
+    // ============================================================
+    //  CLIENT-SIDE BORDER-SAMPLED FLOOD-FILL BACKGROUND REMOVER
+    // ============================================================
+    function computeBackgroundAlphaMask(data, W, H, threshold) {
+      const total = W * H;
+      const visited = new Uint8Array(total);
+      const isBg = new Uint8Array(total);
+
+      // Sample top & upper side edges to estimate background colour
+      let avgR = 0, avgG = 0, avgB = 0, count = 0;
+      const step = Math.max(4, Math.floor(Math.min(W, H) / 40));
+      for (let x = 0; x < W; x += step) {
+        const i = x * 4;
+        avgR += data[i]; avgG += data[i + 1]; avgB += data[i + 2]; count++;
+      }
+      for (let y = 0; y < H * 0.5; y += step) {
+        const iL = (y * W) * 4;
+        const iR = (y * W + (W - 1)) * 4;
+        avgR += data[iL] + data[iR];
+        avgG += data[iL + 1] + data[iR + 1];
+        avgB += data[iL + 2] + data[iR + 2];
+        count += 2;
+      }
+      avgR /= count; avgG /= count; avgB /= count;
+
+      const thresh = threshold * 2.3;
+      const threshSq = thresh * thresh;
+
+      const queue = new Int32Array(total);
+      let head = 0, tail = 0;
+
+      const seed = (x, y) => {
+        const p = y * W + x;
+        if (visited[p]) return;
+        const i = p * 4;
+        const dr = data[i] - avgR;
+        const dg = data[i + 1] - avgG;
+        const db = data[i + 2] - avgB;
+        if (dr * dr + dg * dg + db * db <= threshSq * 1.45) {
+          visited[p] = 1;
+          isBg[p] = 1;
+          queue[tail++] = p;
+        }
+      };
+
+      for (let x = 0; x < W; x++) { seed(x, 0); seed(x, H - 1); }
+      for (let y = 0; y < H; y++) { seed(0, y); seed(W - 1, y); }
+
+      while (head < tail) {
+        const p = queue[head++];
+        const x = p % W;
+        const y = (p - x) / W;
+        const pi = p * 4;
+        const pr = data[pi], pg = data[pi + 1], pb = data[pi + 2];
+
+        const neighbors = [
+          x > 0 ? p - 1 : -1,
+          x < W - 1 ? p + 1 : -1,
+          y > 0 ? p - W : -1,
+          y < H - 1 ? p + W : -1
+        ];
+
+        for (let n = 0; n < 4; n++) {
+          const np = neighbors[n];
+          if (np < 0 || visited[np]) continue;
+          const ni = np * 4;
+          const dr1 = data[ni] - avgR;
+          const dg1 = data[ni + 1] - avgG;
+          const db1 = data[ni + 2] - avgB;
+          const dGlobal = dr1 * dr1 + dg1 * dg1 + db1 * db1;
+
+          const dr2 = data[ni] - pr;
+          const dg2 = data[ni + 1] - pg;
+          const db2 = data[ni + 2] - pb;
+          const dLocal = dr2 * dr2 + dg2 * dg2 + db2 * db2;
+
+          if (dGlobal <= threshSq || (dLocal <= threshSq * 0.22 && dGlobal <= threshSq * 2.05)) {
+            visited[np] = 1;
+            isBg[np] = 1;
+            queue[tail++] = np;
+          }
+        }
+      }
+
+      // Soft 3x3 feathered alpha matte
+      const alpha = new Float32Array(total);
+      for (let p = 0; p < total; p++) alpha[p] = isBg[p] ? 0 : 1;
+
+      const feathered = new Float32Array(total);
+      for (let y = 1; y < H - 1; y++) {
+        for (let x = 1; x < W - 1; x++) {
+          const p = y * W + x;
+          feathered[p] = (
+            alpha[p - W - 1] + alpha[p - W] + alpha[p - W + 1] +
+            alpha[p - 1] + alpha[p] * 2 + alpha[p + 1] +
+            alpha[p + W - 1] + alpha[p + W] + alpha[p + W + 1]
+          ) / 10;
+        }
+      }
+      return feathered;
+    }
+
+    // ============================================================
+    //  PER-PIXEL PHOTO DETAIL & 52-LANGUAGE MASK COMPOSITING
+    // ============================================================
+    function rebuildPortrait() {
+      if (!state.sourceImage || state.W <= 0 || state.H <= 0) return;
+
+      const W = state.W;
+      const H = state.H;
+
+      state.fontPx = state.fontSize;
+      state.hoverRadius = state.spotlightRadius;
+
+      srcCanvas.width = W;
+      srcCanvas.height = H;
+      monoPhotoCanvas.width = W;
+      monoPhotoCanvas.height = H;
+      colorPhotoCanvas.width = W;
+      colorPhotoCanvas.height = H;
+      monoTextCanvas.width = W;
+      monoTextCanvas.height = H;
+      colorTextCanvas.width = W;
+      colorTextCanvas.height = H;
+      maskCanvas.width = W;
+      maskCanvas.height = H;
+
+      const img = state.sourceImage;
+      const imgW = img.naturalWidth || img.width || 800;
+      const imgH = img.naturalHeight || img.height || 1060;
+      const imgRatio = imgW / imgH;
+      const viewRatio = W / H;
+
+      let drawW, drawH, offsetX, offsetY;
+      if (state.layout === 'reel' || viewRatio < 0.85) {
+        // Cover-fit for 9:16 Reel or mobile portrait
+        if (imgRatio > viewRatio) {
+          drawH = H;
+          drawW = H * imgRatio;
+          offsetX = (W - drawW) / 2;
+          offsetY = 0;
+        } else {
+          drawW = W;
+          drawH = W / imgRatio;
+          offsetX = 0;
+          offsetY = (H - drawH) * 0.35;
+        }
+      } else {
+        // Desktop full canvas: contain-fit with generous framing
+        drawH = H * 0.94;
+        drawW = drawH * imgRatio;
+        if (drawW > W * 0.92) {
+          drawW = W * 0.92;
+          drawH = drawW / imgRatio;
+        }
+        offsetX = (W - drawW) / 2;
+        offsetY = (H - drawH) / 2;
+      }
+
+      srcCtx.fillStyle = '#050307';
+      srcCtx.fillRect(0, 0, W, H);
+      srcCtx.drawImage(img, offsetX, offsetY, drawW, drawH);
+
+      const pixels = srcCtx.getImageData(0, 0, W, H).data;
+      const alphaMask = state.removeBg
+        ? computeBackgroundAlphaMask(pixels, W, H, state.bgThreshold)
+        : null;
+
+      const monoData = srcCtx.createImageData(W, H);
+      const colorData = srcCtx.createImageData(W, H);
+      const md = monoData.data;
+      const cd = colorData.data;
+      const contrast = state.contrast;
+      const bright = state.brightness;
+      const sat = state.saturation;
+      const vigStrength = state.vignette;
+      const tone = THEME_PRESETS[state.theme] || THEME_PRESETS.rose;
+
+      for (let y = 0; y < H; y++) {
+        const ny = (y / H - 0.47) * 2;
+        for (let x = 0; x < W; x++) {
+          const p = y * W + x;
+          const i = p * 4;
+          const r = pixels[i], g = pixels[i + 1], b = pixels[i + 2];
+
+          const nx = (x / W - 0.5) * 2;
+          const rawVig = 1 - smoothstep(0.72, 1.44, Math.hypot(nx * 0.92, ny * 0.9));
+          const vig = lerp(1, rawVig, vigStrength);
+          const matte = (alphaMask ? alphaMask[p] : 1) * vig;
+
+          // High-contrast themed monochrome with gentle midtone gamma lift
+          let lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+          lum = clamp((lum - 0.5) * contrast + 0.52, 0, 1);
+          const lifted = Math.pow(lum, 0.88) * bright;
+          const silver = clamp(lifted * 255 * matte, 0, 255);
+
+          md[i] = Math.min(255, Math.round(silver * tone.r));
+          md[i + 1] = Math.min(255, Math.round(silver * tone.g));
+          md[i + 2] = Math.min(255, Math.round(silver * tone.b));
+          md[i + 3] = 255;
+
+          // Vibrant full-colour photo pixels with matching midtone lift
+          const gray = 0.299 * r + 0.587 * g + 0.114 * b;
+          const cr = clamp((gray + (r - gray) * sat) / 255, 0, 1);
+          const cg = clamp((gray + (g - gray) * sat) / 255, 0, 1);
+          const cb = clamp((gray + (b - gray) * sat) / 255, 0, 1);
+          cd[i] = clamp(Math.pow(clamp((cr - 0.5) * contrast + 0.52, 0, 1), 0.88) * 255 * bright * matte, 0, 255);
+          cd[i + 1] = clamp(Math.pow(clamp((cg - 0.5) * contrast + 0.52, 0, 1), 0.88) * 255 * bright * matte, 0, 255);
+          cd[i + 2] = clamp(Math.pow(clamp((cb - 0.5) * contrast + 0.52, 0, 1), 0.88) * 255 * bright * matte, 0, 255);
+          cd[i + 3] = 255;
+        }
+      }
+
+      // Build dense, crisp typographic mask
+      const fontPx = state.fontPx;
+      const lineH = Math.max(fontPx * state.lineDensity, fontPx + 0.5);
+      const fontStr = `700 ${fontPx}px ${state.fontFamily}`;
+
+      maskCtx.clearRect(0, 0, W, H);
+      maskCtx.font = fontStr;
+      maskCtx.textBaseline = 'middle';
+      maskCtx.fillStyle = '#ffffff';
+
+      const pool = getActiveWordPool();
+      const words = [];
+      let langIdx = 0;
+
+      for (let y = lineH * 0.5; y < H; y += lineH) {
+        let x = -Math.random() * 48;
+        while (x < W) {
+          const item = pool[(langIdx + Math.floor(Math.random() * Math.min(3, pool.length))) % pool.length];
+          langIdx++;
+
+          const w = maskCtx.measureText(item.text).width;
+          const cx = clamp(Math.round(x + w / 2), 0, W - 1);
+          const cy = clamp(Math.round(y), 0, H - 1);
+          const pi = (cy * W + cx) * 4;
+
+          const r = cd[pi], g = cd[pi + 1], b = cd[pi + 2];
+          const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+
+          if (lum > 0.03) {
+            maskCtx.fillText(item.text, x, y);
+            words.push({
+              text: item.text,
+              lang: item.lang,
+              x,
+              y,
+              w,
+              cx: x + w / 2,
+              r,
+              g,
+              b,
+              lum,
+              seed: Math.random() * Math.PI * 2
+            });
+          }
+          x += w + Math.max(1.6, fontPx * 0.24);
+        }
+      }
+
+      state.words = words;
+
+      // Store subtle underlying photo layers (with matte & midtone lift)
+      monoPhotoCtx.clearRect(0, 0, W, H);
+      monoPhotoCtx.putImageData(monoData, 0, 0);
+
+      colorPhotoCtx.clearRect(0, 0, W, H);
+      colorPhotoCtx.putImageData(colorData, 0, 0);
+
+      // Composite Monochrome Per-Pixel Photo through text mask (destination-in)
+      monoTextCtx.clearRect(0, 0, W, H);
+      monoTextCtx.putImageData(monoData, 0, 0);
+      monoTextCtx.globalCompositeOperation = 'destination-in';
+      monoTextCtx.drawImage(maskCanvas, 0, 0);
+      monoTextCtx.globalCompositeOperation = 'source-over';
+
+      // Composite Colour Per-Pixel Photo through text mask (destination-in)
+      colorTextCtx.clearRect(0, 0, W, H);
+      colorTextCtx.putImageData(colorData, 0, 0);
+      colorTextCtx.globalCompositeOperation = 'destination-in';
+      colorTextCtx.drawImage(maskCanvas, 0, 0);
+      colorTextCtx.globalCompositeOperation = 'source-over';
+    }
+
+    // ============================================================
+    //  AMBIENT SPARKLES
+    // ============================================================
+    function initSparkles() {
+      state.sparkles = [];
+      const hues = [332, 34, 200, 288];
+      for (let i = 0; i < 46; i++) {
+        state.sparkles.push({
+          x: Math.random(),
+          y: Math.random(),
+          vx: (Math.random() - 0.5) * 0.006,
+          vy: -0.003 - Math.random() * 0.008,
+          r: 0.9 + Math.random() * 2.0,
+          hue: hues[i % hues.length],
+          phase: Math.random() * Math.PI * 2
+        });
+      }
+    }
+
+    // ============================================================
+    //  5-PHASE ZOOM-IN / ZOOM-OUT CAMERA STORY
+    // ============================================================
+    function evaluateStory(t) {
+      const maxZ = state.maxStoryZoom;
+      const midZ = lerp(1.0, maxZ, 0.52);
+      const endZ = lerp(1.0, maxZ, 0.22);
+
+      let openingAlpha = 0;
+      let portraitAlpha = 0;
+      let camX = 0.5, camY = 0.44, camZoom = 1.0;
+      let cursorActive = false;
+      let cursorX = state.W * 0.5, cursorY = state.H * 0.44;
+      let colorWave = -1;
+
+      if (t < 3.6) {
+        // Phase 1: Colourful one-sentence opening
+        openingAlpha = smoothstep(0.15, 0.95, t) * (1 - smoothstep(2.75, 3.55, t));
+        portraitAlpha = smoothstep(2.6, 3.6, t) * 0.35;
+        camX = 0.5;
+        camY = 0.42;
+        camZoom = lerp(maxZ * 1.06, maxZ, smoothstep(2.5, 3.6, t));
+      } else if (t < 6.8) {
+        // Phase 2: Smooth cinematic zoom-in
+        const p = easeInOutCubic((t - 3.6) / 3.2);
+        portraitAlpha = lerp(0.35, 1.0, smoothstep(3.6, 4.4, t));
+        camZoom = lerp(maxZ, midZ, p);
+        camX = lerp(0.47, 0.52, p);
+        camY = lerp(0.40, 0.43, p);
+        if (t > 5.7) {
+          cursorActive = true;
+          cursorX = state.W * lerp(0.40, 0.44, (t - 5.7) / 1.1);
+          cursorY = state.H * 0.42;
+        }
+      } else if (t < 15.8) {
+        // Phase 3: Guided cursor tour across facial features
+        const p = (t - 6.8) / 9.0;
+        portraitAlpha = 1.0;
+        cursorActive = true;
+
+        const angle = p * Math.PI * 2.5;
+        const spreadX = state.W > state.H ? 0.14 : 0.22;
+        const nx = 0.5 + Math.sin(angle) * spreadX * (1 - 0.14 * Math.cos(angle * 2));
+        const ny = 0.46 + Math.sin(angle * 1.5 - 0.55) * 0.15;
+
+        cursorX = state.W * nx;
+        cursorY = state.H * ny;
+
+        camZoom = lerp(midZ, endZ, easeInOutCubic(p));
+        camX = lerp(0.5, nx, 0.42);
+        camY = lerp(0.45, ny, 0.42);
+      } else if (t < 19.6) {
+        // Phase 4: Dramatic smooth zoom-out revealing complete sharp portrait
+        const p = easeInOutCubic((t - 15.8) / 3.8);
+        portraitAlpha = 1.0;
+        camZoom = lerp(endZ, 1.0, p);
+        camX = lerp(0.53, 0.5, p);
+        camY = lerp(0.48, 0.5, p);
+        cursorActive = p < 0.22;
+        cursorX = state.W * 0.53;
+        cursorY = state.H * 0.48;
+      } else {
+        // Phase 5: Top-to-bottom luminous full-portrait colour wave + fade-to-loop
+        const p = (t - 19.6) / 4.9;
+        portraitAlpha = 1 - smoothstep(0.84, 1.0, p);
+        camZoom = lerp(1.0, 1.025, p);
+        camX = 0.5;
+        camY = 0.5;
+        colorWave = smoothstep(0.0, 0.62, p);
+      }
+
+      return { openingAlpha, portraitAlpha, camX, camY, camZoom, cursorActive, cursorX, cursorY, colorWave };
+    }
+
+    // ============================================================
+    //  DRAWING HELPERS
+    // ============================================================
+    function drawSparkles(timeSec, alpha) {
+      if (alpha <= 0.01) return;
+      const W = state.W, H = state.H;
+      ctx.save();
+      for (const sp of state.sparkles) {
+        sp.x = (sp.x + sp.vx * 0.016 + 1) % 1;
+        sp.y = (sp.y + sp.vy * 0.016 + 1) % 1;
+        const twinkle = 0.4 + 0.6 * Math.sin(timeSec * 2.1 + sp.phase);
+        ctx.fillStyle = `hsla(${sp.hue}, 88%, 78%, ${alpha * twinkle * 0.5})`;
+        ctx.beginPath();
+        ctx.arc(sp.x * W, sp.y * H, sp.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function drawOpeningSentence(alpha, timeSec) {
+      if (alpha <= 0.01) return;
+      const W = state.W, H = state.H;
+
+      ctx.save();
+      ctx.globalAlpha = alpha;
+
+      const fontSize = Math.round(clamp(Math.min(W, H) * 0.052, 22, 46));
+      ctx.font = `italic 500 ${fontSize}px "Cormorant Garamond", Georgia, serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+
+      const maxWidth = Math.min(W * 0.84, 660);
+      const tokens = (state.openingSentence || OPENING_SENTENCE).trim().split(/\s+/);
+      const lines = [];
+      let line = '';
+      for (const tok of tokens) {
+        const test = line ? `${line} ${tok}` : tok;
+        if (ctx.measureText(test).width > maxWidth && line) {
+          lines.push(line);
+          line = tok;
+        } else {
+          line = test;
+        }
+      }
+      if (line) lines.push(line);
+
+      const lineHeight = fontSize * 1.34;
+      const startY = H * 0.47 - ((lines.length - 1) * lineHeight) / 2;
+
+      // Rose-gold / pastel-rainbow shimmer gradient
+      const shift = Math.sin(timeSec * 1.35) * W * 0.22;
+      const grad = ctx.createLinearGradient(W * 0.15 + shift, startY - 30, W * 0.85 + shift, startY + lines.length * lineHeight);
+      grad.addColorStop(0.0, '#ff94c8');
+      grad.addColorStop(0.32, '#ffd89b');
+      grad.addColorStop(0.66, '#a0ecff');
+      grad.addColorStop(1.0, '#dfb0ff');
+
+      ctx.fillStyle = grad;
+      ctx.shadowColor = 'rgba(255, 148, 200, 0.52)';
+      ctx.shadowBlur = 22;
+
+      const floatY = (1 - alpha) * 14;
+      lines.forEach((ln, idx) => {
+        ctx.fillText(ln, W * 0.5, startY + idx * lineHeight + floatY);
+      });
+
+      ctx.shadowBlur = 0;
+      ctx.font = `400 ${Math.round(clamp(Math.min(W, H) * 0.017, 10.5, 13))}px "Inter", sans-serif`;
+      ctx.fillStyle = 'rgba(255, 224, 240, 0.55)';
+      ctx.fillText((state.openingSubtitle || '').toUpperCase(), W * 0.5, startY + lines.length * lineHeight + 26 + floatY);
+
+      ctx.restore();
+    }
+
+    function drawGuidedCursor(worldX, worldY, timeSec) {
+      if (state.showTrail) {
+        state.trail.push({ x: worldX, y: worldY });
+        if (state.trail.length > 16) state.trail.shift();
+      } else {
+        state.trail = [];
+      }
+
+      ctx.save();
+      for (let i = 0; i < state.trail.length; i++) {
+        const pt = state.trail[i];
+        const ratio = (i + 1) / state.trail.length;
+        ctx.fillStyle = `rgba(255, 178, 218, ${ratio * 0.22})`;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, ratio * 6.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      const pulse = 1 + 0.12 * Math.sin(timeSec * 4.8);
+      const halo = ctx.createRadialGradient(worldX, worldY, 2, worldX, worldY, 24 * pulse);
+      halo.addColorStop(0, 'rgba(255, 244, 250, 0.92)');
+      halo.addColorStop(0.38, 'rgba(255, 150, 208, 0.42)');
+      halo.addColorStop(1, 'rgba(255, 150, 208, 0)');
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(worldX, worldY, 24 * pulse, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(worldX, worldY, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawLanguagePill(word, screenX, screenY, alpha) {
+      if (!word || alpha <= 0.02) return;
+      const W = state.W, H = state.H;
+
+      ctx.save();
+      ctx.globalAlpha = alpha;
+
+      const label = `${word.text}  ·  ${word.lang}`;
+      ctx.font = '500 13px "Cormorant Garamond", "Inter", system-ui, sans-serif';
+      const tw = ctx.measureText(label).width;
+      const pillW = tw + 30;
+      const pillH = 34;
+
+      const px = clamp(screenX - pillW / 2, 16, W - pillW - 16);
+      const py = clamp(screenY - pillH - 28, 56, H - pillH - 96);
+
+      ctx.fillStyle = 'rgba(20, 10, 24, 0.76)';
+      ctx.strokeStyle = 'rgba(255, 194, 226, 0.36)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(px, py, pillW, pillH, 999);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#ffe8f4';
+      ctx.fillText(label, px + pillW / 2, py + pillH / 2 + 0.5);
+
+      ctx.restore();
+    }
+
+    function drawCounter(portraitAlpha) {
+      if (portraitAlpha <= 0.05) return;
+      const W = state.W;
+      ctx.save();
+      ctx.globalAlpha = portraitAlpha * 0.85;
+
+      const text = `${state.discoveredLangs.size} / ${LANGUAGES.length} languages`;
+      ctx.font = '400 11.5px "Inter", system-ui, sans-serif';
+      const tw = ctx.measureText(text).width;
+      const bw = tw + 22;
+      const bh = 26;
+      const bx = W - bw - 16;
+      const by = 16;
+
+      ctx.fillStyle = 'rgba(16, 8, 20, 0.6)';
+      ctx.strokeStyle = 'rgba(255, 198, 228, 0.22)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(bx, by, bw, bh, 999);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = 'rgba(255, 226, 242, 0.9)';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, bx + bw / 2, by + bh / 2 + 0.5);
+      ctx.restore();
+    }
+
+    // ============================================================
+    //  MAIN 60FPS ANIMATION LOOP
+    // ============================================================
+    function animate(ts) {
+      if (!state.lastFrameTs) state.lastFrameTs = ts;
+      const dt = Math.min((ts - state.lastFrameTs) / 1000, 0.05);
+      state.lastFrameTs = ts;
+      const timeSec = ts / 1000;
+
+      const W = state.W, H = state.H;
+      if (W <= 0 || H <= 0) {
+        requestAnimationFrame(animate);
+        return;
+      }
+
+      // Always reset backing-store DPR transform at the start of every frame
+      ctx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
+
+      if (state.mode === 'story' && !state.isPaused) {
+        const prevT = state.storyTime;
+        state.storyTime = (state.storyTime + dt * state.storySpeed) % STORY_DURATION;
+        if (state.storyTime < prevT) {
+          state.discoveredLangs.clear();
+          state.trail = [];
+        }
+      }
+
+      ctx.fillStyle = '#050307';
+      ctx.fillRect(0, 0, W, H);
+
+      let openingAlpha = 0;
+      let portraitAlpha = 1;
+      let cursorActive = false;
+      let cursorWorldX = -999, cursorWorldY = -999;
+      let colorWave = -1;
+
+      if (state.mode === 'story') {
+        const story = evaluateStory(state.storyTime);
+        openingAlpha = story.openingAlpha;
+        portraitAlpha = story.portraitAlpha;
+        state.camX = lerp(state.camX, story.camX, 0.14);
+        state.camY = lerp(state.camY, story.camY, 0.14);
+        state.camZoom = lerp(state.camZoom, story.camZoom, 0.14);
+        state.panX = lerp(state.panX, 0, 0.18);
+        state.panY = lerp(state.panY, 0, 0.18);
+        cursorActive = story.cursorActive;
+        cursorWorldX = story.cursorX;
+        cursorWorldY = story.cursorY;
+        colorWave = story.colorWave;
+      } else {
+        // Interactive mode: centered anchor (0.5, 0.5) + smooth user pan & zoom
+        openingAlpha = 0;
+        portraitAlpha = 1;
+        state.camX = lerp(state.camX, 0.5, 0.22);
+        state.camY = lerp(state.camY, 0.5, 0.22);
+        state.panX = lerp(state.panX, state.userPanX, 0.2);
+        state.panY = lerp(state.panY, state.userPanY, 0.2);
+        state.camZoom = lerp(state.camZoom, state.userZoom, 0.18);
+        cursorActive = state.pointer.active;
+        if (cursorActive) {
+          cursorWorldX = (state.pointer.x - W / 2 - state.panX) / state.camZoom + state.camX * W;
+          cursorWorldY = (state.pointer.y - H / 2 - state.panY) / state.camZoom + state.camY * H;
+        }
+      }
+
+      if (state.showSparkles) {
+        drawSparkles(timeSec, Math.max(openingAlpha, 0.24));
+      }
+
+      if (portraitAlpha > 0.01 && monoTextCanvas.width > 0) {
+        ctx.save();
+        ctx.globalAlpha = portraitAlpha;
+        // Unified rock-solid camera transform for both Story Reel & Interactive modes
+        ctx.translate(W / 2 + state.panX, H / 2 + state.panY);
+        ctx.scale(state.camZoom, state.camZoom);
+        ctx.translate(-state.camX * W, -state.camY * H);
+
+        // 1. Subtle underlying photo layer for clear facial detail
+        if (state.faceClarity > 0.005) {
+          ctx.save();
+          ctx.globalAlpha = portraitAlpha * state.faceClarity;
+          ctx.drawImage(state.fullColor ? colorPhotoCanvas : monoPhotoCanvas, 0, 0, W, H);
+          ctx.restore();
+        }
+
+        // 2. Sharp per-pixel typographic portrait (Full Colour or Rose-Silver Monochrome)
+        ctx.drawImage(state.fullColor ? colorTextCanvas : monoTextCanvas, 0, 0, W, H);
+
+        // 3. Phase 5: Top-to-bottom full-portrait luminous colour wave
+        if (colorWave >= 0) {
+          const waveY = lerp(-H * 0.15, H * 1.15, colorWave);
+
+          if (!state.fullColor) {
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(0, 0, W, clamp(waveY, 0, H));
+            ctx.clip();
+            if (state.faceClarity > 0.005) {
+              ctx.save();
+              ctx.globalAlpha = portraitAlpha * state.faceClarity;
+              ctx.drawImage(colorPhotoCanvas, 0, 0, W, H);
+              ctx.restore();
+            }
+            ctx.drawImage(colorTextCanvas, 0, 0, W, H);
+            ctx.restore();
+          }
+
+          if (colorWave < 0.98) {
+            const band = ctx.createLinearGradient(0, waveY - 120, 0, waveY + 60);
+            band.addColorStop(0, 'rgba(255, 215, 238, 0)');
+            band.addColorStop(0.65, 'rgba(255, 225, 245, 0.22)');
+            band.addColorStop(1, 'rgba(255, 215, 238, 0)');
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.fillStyle = band;
+            ctx.fillRect(0, waveY - 120, W, 180);
+            ctx.restore();
+          }
+
+          if (colorWave > 0.45 && state.discoveredLangs.size < LANGUAGES.length) {
+            for (const l of LANGUAGES) state.discoveredLangs.add(l.lang);
+          }
+        }
+
+        // 3. Spotlight: Full photo colour + floating glowing words + diagonal shine sweep
+        let nearestWord = null;
+        let nearestDistSq = Infinity;
+
+        if (cursorActive) {
+          const R = state.spotlightRadius;
+
+          if (!state.fullColor) {
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(cursorWorldX, cursorWorldY, R, 0, Math.PI * 2);
+            ctx.clip();
+            if (state.faceClarity > 0.005) {
+              ctx.save();
+              ctx.globalAlpha = portraitAlpha * state.faceClarity;
+              ctx.drawImage(colorPhotoCanvas, 0, 0, W, H);
+              ctx.restore();
+            }
+            ctx.drawImage(colorTextCanvas, 0, 0, W, H);
+            ctx.restore();
+          }
+
+          ctx.font = `700 ${state.fontPx}px ${state.fontFamily}`;
+          ctx.textBaseline = 'middle';
+          const rSqMax = (R * 1.15) * (R * 1.15);
+
+          for (let i = 0; i < state.words.length; i++) {
+            const wd = state.words[i];
+            const dx = wd.cx - cursorWorldX;
+            const dy = wd.y - cursorWorldY;
+            const dSq = dx * dx + dy * dy;
+            if (dSq > rSqMax) continue;
+
+            if (dSq < nearestDistSq) {
+              nearestDistSq = dSq;
+              nearestWord = wd;
+            }
+
+            const near = Math.exp(-dSq / (R * R * 0.52));
+            if (near < 0.08) continue;
+
+            if (near > 0.45) {
+              state.discoveredLangs.add(wd.lang);
+            }
+
+            const lift = near * state.floatAmp * Math.sin(timeSec * 3.6 + wd.seed);
+            const shine = 0.5 + 0.5 * Math.sin(timeSec * 4.8 - (wd.cx + wd.y) * 0.038);
+            const boost = 1 + near * 0.34 + shine * 0.24;
+
+            const r = Math.min(255, Math.round(wd.r * boost));
+            const g = Math.min(255, Math.round(wd.g * boost));
+            const b = Math.min(255, Math.round(wd.b * boost));
+
+            ctx.save();
+            ctx.fillStyle = `rgba(${r},${g},${b},${near * 0.96})`;
+            if (state.wordGlow > 0) {
+              ctx.shadowColor = `rgba(${r},${g},${b}, 0.85)`;
+              ctx.shadowBlur = near * state.wordGlow;
+            }
+            ctx.fillText(wd.text, wd.x, wd.y - lift);
+            ctx.restore();
+          }
+
+          drawGuidedCursor(cursorWorldX, cursorWorldY, timeSec);
+        }
+
+        ctx.restore();
+
+        if (nearestWord && cursorActive) {
+          state.activeWord = nearestWord;
+          state.activeLabelAlpha = lerp(state.activeLabelAlpha, 1, 0.16);
+          state.pillScreenX = (cursorWorldX - state.camX * W) * state.camZoom + W / 2 + state.panX;
+          state.pillScreenY = (cursorWorldY - state.camY * H) * state.camZoom + H / 2 + state.panY;
+        } else {
+          state.activeLabelAlpha = lerp(state.activeLabelAlpha, 0, 0.12);
+        }
+
+        if (state.showPill && state.activeWord && state.activeLabelAlpha > 0.02) {
+          drawLanguagePill(state.activeWord, state.pillScreenX, state.pillScreenY, state.activeLabelAlpha * portraitAlpha);
+        }
+      }
+
+      drawOpeningSentence(openingAlpha, timeSec);
+      if (state.showCounter) {
+        drawCounter(portraitAlpha);
+      }
+
+      requestAnimationFrame(animate);
+    }
+
+    // ============================================================
+    //  RESPONSIVE LAYOUT & RESIZE (FULL CANVAS VS 9:16 REEL)
+    // ============================================================
+    function handleResize() {
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      let targetW = vw;
+      let targetH = vh;
+
+      if (state.layout === 'reel') {
+        const pad = state.cleanMode ? 12 : 84;
+        const maxH = Math.max(320, vh - pad);
+        const maxW = Math.max(200, vw - 24);
+        targetH = maxH;
+        targetW = Math.round(targetH * (9 / 16));
+        if (targetW > maxW) {
+          targetW = maxW;
+          targetH = Math.round(targetW * (16 / 9));
+        }
+        cv.classList.add('reel-frame');
+      } else {
+        cv.classList.remove('reel-frame');
+      }
+
+      state.W = targetW;
+      state.H = targetH;
+      cv.style.width = `${targetW}px`;
+      cv.style.height = `${targetH}px`;
+      cv.width = Math.round(targetW * state.dpr);
+      cv.height = Math.round(targetH * state.dpr);
+      ctx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
+
+      rebuildPortrait();
+    }
+
+    // ============================================================
+    //  STUDIO CONTROLS & INTERACTION WIRING
+    // ============================================================
+    const fileInput = document.getElementById('file-input');
+    const btnStory = document.getElementById('btn-story');
+    const btnInteractive = document.getElementById('btn-interactive');
+    const btnPlayPause = document.getElementById('btn-playpause');
+    const playPauseIcon = document.getElementById('playpause-icon');
+    const btnLayout = document.getElementById('btn-layout');
+    const layoutLabel = document.getElementById('layout-label');
+    const btnFullColor = document.getElementById('btn-fullcolor');
+    const btnSettings = document.getElementById('btn-settings');
+    const settingsDrawer = document.getElementById('settings-drawer');
+    const btnCloseSettings = document.getElementById('btn-close-settings');
+    const btnBg = document.getElementById('btn-bg');
+    const bgSliderWrap = document.getElementById('bg-slider-wrap');
+    const bgThreshold = document.getElementById('bg-threshold');
+    const bgVal = document.getElementById('bg-val');
+    const btnReplay = document.getElementById('btn-replay');
+    const btnSave = document.getElementById('btn-save');
+    const btnRecord = document.getElementById('btn-record');
+    const recLabel = document.getElementById('rec-label');
+    const btnClean = document.getElementById('btn-clean');
+    const cleanExitHint = document.getElementById('clean-exit-hint');
+
+    // Upload Photo (instant local ObjectURL — zero CORS/server issues)
+    fileInput.addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        state.sourceImage = img;
+        state.storyTime = 0;
+        state.userPanX = 0;
+        state.userPanY = 0;
+        state.panX = 0;
+        state.panY = 0;
+        state.userZoom = 1.0;
+        state.discoveredLangs.clear();
+        state.trail = [];
+        rebuildPortrait();
+        URL.revokeObjectURL(url);
+        showToast('Photo loaded — playing 5-phase story');
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(url);
+        showToast('Could not read that image file');
+      };
+      img.src = url;
+    });
+
+    // Mode Toggle
+    function setMode(mode) {
+      state.mode = mode;
+      state.userPanX = 0;
+      state.userPanY = 0;
+      state.panX = 0;
+      state.panY = 0;
+      state.userZoom = 1.0;
+      if (mode === 'story') {
+        btnStory.classList.add('active');
+        btnInteractive.classList.remove('active');
+        state.trail = [];
+      } else {
+        btnInteractive.classList.add('active');
+        btnStory.classList.remove('active');
+        state.camX = 0.5;
+        state.camY = 0.5;
+        showToast('Interactive: hover/touch to paint, scroll to zoom, drag to pan');
+      }
+    }
+    btnStory.addEventListener('click', () => setMode('story'));
+    btnInteractive.addEventListener('click', () => setMode('interactive'));
+
+    // Play / Pause Story
+    btnPlayPause.addEventListener('click', () => {
+      state.isPaused = !state.isPaused;
+      playPauseIcon.textContent = state.isPaused ? '▶' : '⏸';
+      btnPlayPause.classList.toggle('active', state.isPaused);
+    });
+
+    // Settings Drawer Toggle
+    function setSettingsOpen(open) {
+      state.settingsOpen = open;
+      settingsDrawer.classList.toggle('drawer-closed', !open);
+      btnSettings.classList.toggle('active', open);
+    }
+    btnSettings.addEventListener('click', () => setSettingsOpen(!state.settingsOpen));
+    btnCloseSettings.addEventListener('click', () => setSettingsOpen(false));
+
+    // Settings Tabs
+    const tabBtns = document.querySelectorAll('.settings-tab');
+    const tabPanels = {
+      photo: document.getElementById('tab-photo'),
+      text: document.getElementById('tab-text'),
+      effects: document.getElementById('tab-effects')
+    };
+    tabBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.tab;
+        tabBtns.forEach((b) => b.classList.toggle('active', b === btn));
+        Object.keys(tabPanels).forEach((k) => {
+          tabPanels[k].classList.toggle('hidden', k !== target);
+        });
+      });
+    });
+
+    // Layout Toggle (Full Canvas vs 9:16 Reel)
+    btnLayout.addEventListener('click', () => {
+      state.layout = state.layout === 'full' ? 'reel' : 'full';
+      layoutLabel.textContent = state.layout === 'reel' ? '9:16 Reel' : 'Full Canvas';
+      btnLayout.classList.toggle('active', state.layout === 'reel');
+      state.userPanX = 0;
+      state.userPanY = 0;
+      state.panX = 0;
+      state.panY = 0;
+      state.userZoom = 1.0;
+      handleResize();
+    });
+
+    // Full Colour Toggle
+    btnFullColor.addEventListener('click', () => {
+      state.fullColor = !state.fullColor;
+      btnFullColor.classList.toggle('full-color-active', state.fullColor);
+      showToast(state.fullColor ? '🌈 Full Colour mode enabled' : 'Monochrome base + colour spotlight');
+    });
+
+    // --- SETTINGS DRAWER CONTROLS ---
+    const elClarity = document.getElementById('set-clarity');
+    const valClarity = document.getElementById('val-clarity');
+    const elBrightness = document.getElementById('set-brightness');
+    const valBrightness = document.getElementById('val-brightness');
+    const elContrast = document.getElementById('set-contrast');
+    const valContrast = document.getElementById('val-contrast');
+    const elSaturation = document.getElementById('set-saturation');
+    const valSaturation = document.getElementById('val-saturation');
+    const elVignette = document.getElementById('set-vignette');
+    const valVignette = document.getElementById('val-vignette');
+    const themeSwatches = document.querySelectorAll('.theme-swatch');
+
+    const elFontSize = document.getElementById('set-fontsize');
+    const valFontSize = document.getElementById('val-fontsize');
+    const elLineDensity = document.getElementById('set-linedensity');
+    const valLineDensity = document.getElementById('val-linedensity');
+    const elFontFamily = document.getElementById('set-fontfamily');
+    const btnSrc52 = document.getElementById('btn-src-52');
+    const btnSrcCustom = document.getElementById('btn-src-custom');
+    const customWordsWrap = document.getElementById('custom-words-wrap');
+    const elCustomWords = document.getElementById('set-customwords');
+    const elOpening = document.getElementById('set-opening');
+    const elSubtitle = document.getElementById('set-subtitle');
+
+    const elRadius = document.getElementById('set-radius');
+    const valRadius = document.getElementById('val-radius');
+    const elGlow = document.getElementById('set-glow');
+    const valGlow = document.getElementById('val-glow');
+    const elFloat = document.getElementById('set-float');
+    const valFloat = document.getElementById('val-float');
+    const elSpeed = document.getElementById('set-speed');
+    const valSpeed = document.getElementById('val-speed');
+    const elMaxZoom = document.getElementById('set-maxzoom');
+    const valMaxZoom = document.getElementById('val-maxzoom');
+
+    const togSparkles = document.getElementById('tog-sparkles');
+    const togPill = document.getElementById('tog-pill');
+    const togCounter = document.getElementById('tog-counter');
+    const togTrail = document.getElementById('tog-trail');
+    const btnResetDefaults = document.getElementById('btn-reset-defaults');
+
+    // Tab 1: Photo & Look
+    elClarity.addEventListener('input', (e) => {
+      const pct = parseInt(e.target.value, 10);
+      state.faceClarity = pct / 100;
+      valClarity.textContent = `${pct}%`;
+    });
+
+    elBrightness.addEventListener('input', (e) => {
+      state.brightness = parseFloat(e.target.value);
+      valBrightness.textContent = state.brightness.toFixed(2);
+      scheduleRebuild();
+    });
+
+    elContrast.addEventListener('input', (e) => {
+      state.contrast = parseFloat(e.target.value);
+      valContrast.textContent = state.contrast.toFixed(2);
+      scheduleRebuild();
+    });
+
+    elSaturation.addEventListener('input', (e) => {
+      state.saturation = parseFloat(e.target.value);
+      valSaturation.textContent = state.saturation.toFixed(2);
+      scheduleRebuild();
+    });
+
+    elVignette.addEventListener('input', (e) => {
+      const pct = parseInt(e.target.value, 10);
+      state.vignette = pct / 100;
+      valVignette.textContent = `${pct}%`;
+      scheduleRebuild();
+    });
+
+    themeSwatches.forEach((sw) => {
+      sw.addEventListener('click', () => {
+        state.theme = sw.dataset.theme;
+        themeSwatches.forEach((s) => s.classList.toggle('active', s === sw));
+        rebuildPortrait();
+      });
+    });
+
+    // Background Removal Toggle + Sensitivity Slider
+    btnBg.addEventListener('click', () => {
+      state.removeBg = !state.removeBg;
+      btnBg.textContent = state.removeBg ? 'On' : 'Off';
+      btnBg.classList.toggle('active', state.removeBg);
+      bgSliderWrap.style.opacity = state.removeBg ? '1' : '0.45';
+      rebuildPortrait();
+    });
+
+    bgThreshold.addEventListener('input', (e) => {
+      state.bgThreshold = parseInt(e.target.value, 10);
+      bgVal.textContent = state.bgThreshold;
+      if (state.removeBg) scheduleRebuild();
+    });
+
+    // Tab 2: Text & Words
+    elFontSize.addEventListener('input', (e) => {
+      state.fontSize = parseFloat(e.target.value);
+      valFontSize.textContent = `${state.fontSize.toFixed(1)}px`;
+      scheduleRebuild();
+    });
+
+    elLineDensity.addEventListener('input', (e) => {
+      state.lineDensity = parseFloat(e.target.value);
+      valLineDensity.textContent = `${state.lineDensity.toFixed(2)}x`;
+      scheduleRebuild();
+    });
+
+    elFontFamily.addEventListener('change', (e) => {
+      state.fontFamily = e.target.value;
+      rebuildPortrait();
+    });
+
+    function setWordSource(src) {
+      state.wordSource = src;
+      btnSrc52.classList.toggle('active', src === '52');
+      btnSrcCustom.classList.toggle('active', src === 'custom');
+      customWordsWrap.style.opacity = src === 'custom' ? '1' : '0.55';
+      rebuildPortrait();
+    }
+    btnSrc52.addEventListener('click', () => setWordSource('52'));
+    btnSrcCustom.addEventListener('click', () => setWordSource('custom'));
+
+    elCustomWords.addEventListener('input', (e) => {
+      state.customWords = e.target.value;
+      if (state.wordSource === 'custom') scheduleRebuild();
+    });
+
+    elOpening.addEventListener('input', (e) => {
+      state.openingSentence = e.target.value;
+    });
+
+    elSubtitle.addEventListener('input', (e) => {
+      state.openingSubtitle = e.target.value;
+    });
+
+    // Tab 3: Effects & Story
+    elRadius.addEventListener('input', (e) => {
+      state.spotlightRadius = parseInt(e.target.value, 10);
+      state.hoverRadius = state.spotlightRadius;
+      valRadius.textContent = `${state.spotlightRadius}px`;
+    });
+
+    elGlow.addEventListener('input', (e) => {
+      state.wordGlow = parseInt(e.target.value, 10);
+      valGlow.textContent = state.wordGlow;
+    });
+
+    elFloat.addEventListener('input', (e) => {
+      state.floatAmp = parseFloat(e.target.value);
+      valFloat.textContent = state.floatAmp.toFixed(1);
+    });
+
+    elSpeed.addEventListener('input', (e) => {
+      state.storySpeed = parseFloat(e.target.value);
+      valSpeed.textContent = `${state.storySpeed.toFixed(1)}x`;
+    });
+
+    elMaxZoom.addEventListener('input', (e) => {
+      state.maxStoryZoom = parseFloat(e.target.value);
+      valMaxZoom.textContent = `${state.maxStoryZoom.toFixed(1)}x`;
+    });
+
+    function bindToggle(btn, prop) {
+      btn.addEventListener('click', () => {
+        state[prop] = !state[prop];
+        btn.textContent = state[prop] ? 'On' : 'Off';
+        btn.classList.toggle('active', state[prop]);
+      });
+    }
+    bindToggle(togSparkles, 'showSparkles');
+    bindToggle(togPill, 'showPill');
+    bindToggle(togCounter, 'showCounter');
+    bindToggle(togTrail, 'showTrail');
+
+    // Reset Defaults
+    btnResetDefaults.addEventListener('click', () => {
+      Object.assign(state, DEFAULT_SETTINGS);
+      state.hoverRadius = state.spotlightRadius;
+
+      elClarity.value = Math.round(state.faceClarity * 100);
+      valClarity.textContent = `${elClarity.value}%`;
+      elBrightness.value = state.brightness;
+      valBrightness.textContent = state.brightness.toFixed(2);
+      elContrast.value = state.contrast;
+      valContrast.textContent = state.contrast.toFixed(2);
+      elSaturation.value = state.saturation;
+      valSaturation.textContent = state.saturation.toFixed(2);
+      elVignette.value = Math.round(state.vignette * 100);
+      valVignette.textContent = `${elVignette.value}%`;
+      themeSwatches.forEach((s) => s.classList.toggle('active', s.dataset.theme === state.theme));
+
+      btnBg.textContent = 'Off';
+      btnBg.classList.remove('active');
+      bgSliderWrap.style.opacity = '0.45';
+      bgThreshold.value = state.bgThreshold;
+      bgVal.textContent = state.bgThreshold;
+
+      elFontSize.value = state.fontSize;
+      valFontSize.textContent = `${state.fontSize.toFixed(1)}px`;
+      elLineDensity.value = state.lineDensity;
+      valLineDensity.textContent = `${state.lineDensity.toFixed(2)}x`;
+      elFontFamily.value = state.fontFamily;
+      btnSrc52.classList.add('active');
+      btnSrcCustom.classList.remove('active');
+      customWordsWrap.style.opacity = '0.55';
+      elCustomWords.value = state.customWords;
+      elOpening.value = state.openingSentence;
+      elSubtitle.value = state.openingSubtitle;
+
+      elRadius.value = state.spotlightRadius;
+      valRadius.textContent = `${state.spotlightRadius}px`;
+      elGlow.value = state.wordGlow;
+      valGlow.textContent = state.wordGlow;
+      elFloat.value = state.floatAmp;
+      valFloat.textContent = state.floatAmp.toFixed(1);
+      elSpeed.value = state.storySpeed;
+      valSpeed.textContent = `${state.storySpeed.toFixed(1)}x`;
+      elMaxZoom.value = state.maxStoryZoom;
+      valMaxZoom.textContent = `${state.maxStoryZoom.toFixed(1)}x`;
+
+      [togSparkles, togPill, togCounter, togTrail].forEach((b) => {
+        b.textContent = 'On';
+        b.classList.add('active');
+      });
+
+      rebuildPortrait();
+      showToast('Settings reset to defaults');
+    });
+
+    // Replay Story
+    btnReplay.addEventListener('click', () => {
+      setMode('story');
+      state.isPaused = false;
+      playPauseIcon.textContent = '⏸';
+      btnPlayPause.classList.remove('active');
+      state.storyTime = 0;
+      state.discoveredLangs.clear();
+      state.trail = [];
+    });
+
+    // Save PNG Snapshot
+    btnSave.addEventListener('click', () => {
+      try {
+        const a = document.createElement('a');
+        a.download = 'love-letter-portrait.png';
+        a.href = cv.toDataURL('image/png');
+        a.click();
+        showToast('Saved love-letter-portrait.png');
+      } catch (err) {
+        showToast('Unable to export PNG');
+      }
+    });
+
+    // Record WebM Reel (MediaRecorder)
+    btnRecord.addEventListener('click', () => {
+      if (state.isRecording) {
+        stopRecording();
+      } else {
+        startRecording();
+      }
+    });
+
+    function startRecording() {
+      if (!cv.captureStream || typeof MediaRecorder === 'undefined') {
+        showToast('WebM recording is not supported in this browser');
+        return;
+      }
+      try {
+        const stream = cv.captureStream(60);
+        const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9')
+          ? 'video/webm;codecs=vp9'
+          : 'video/webm';
+        state.recordedChunks = [];
+        state.recorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 6000000 });
+
+        state.recorder.ondataavailable = (e) => {
+          if (e.data && e.data.size > 0) state.recordedChunks.push(e.data);
+        };
+        state.recorder.onstop = () => {
+          const blob = new Blob(state.recordedChunks, { type: 'video/webm' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'love-letter-portrait-reel.webm';
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(url), 4000);
+          showToast('Saved love-letter-portrait-reel.webm');
+        };
+
+        state.recorder.start();
+        state.isRecording = true;
+        btnRecord.classList.add('recording');
+        recLabel.textContent = 'Stop';
+        showToast('Recording WebM reel...');
+      } catch (err) {
+        showToast('Could not start recording');
+      }
+    }
+
+    function stopRecording() {
+      if (state.recorder && state.recorder.state !== 'inactive') {
+        state.recorder.stop();
+      }
+      state.isRecording = false;
+      btnRecord.classList.remove('recording');
+      recLabel.textContent = 'Record';
+    }
+
+    // Clean Mode Toggle (Button + 'H' Shortcut)
+    function toggleCleanMode() {
+      state.cleanMode = !state.cleanMode;
+      document.body.classList.toggle('clean-mode', state.cleanMode);
+      if (state.cleanMode) {
+        cleanExitHint.classList.add('visible');
+        clearTimeout(toggleCleanMode._t);
+        toggleCleanMode._t = setTimeout(() => cleanExitHint.classList.remove('visible'), 3500);
+      } else {
+        cleanExitHint.classList.remove('visible');
+      }
+      if (state.layout === 'reel') handleResize();
+    }
+
+    btnClean.addEventListener('click', toggleCleanMode);
+    cleanExitHint.addEventListener('click', toggleCleanMode);
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'h' || e.key === 'H') {
+        toggleCleanMode();
+      }
+    });
+
+    // ============================================================
+    //  CANVAS POINTER, TOUCH, ZOOM & PAN INTERACTIONS
+    // ============================================================
+    function getCanvasCoords(clientX, clientY) {
+      const rect = cv.getBoundingClientRect();
+      return {
+        x: clientX - rect.left,
+        y: clientY - rect.top
+      };
+    }
+
+    cv.addEventListener('pointerdown', (e) => {
+      const pt = getCanvasCoords(e.clientX, e.clientY);
+      state.pointer.x = pt.x;
+      state.pointer.y = pt.y;
+      state.pointer.active = true;
+
+      if (state.mode === 'interactive') {
+        state.isDragging = true;
+        state.dragStartX = pt.x;
+        state.dragStartY = pt.y;
+        state.dragPanStartX = state.userPanX;
+        state.dragPanStartY = state.userPanY;
+        cv.setPointerCapture(e.pointerId);
+      }
+    });
+
+    cv.addEventListener('pointermove', (e) => {
+      const pt = getCanvasCoords(e.clientX, e.clientY);
+      state.pointer.x = pt.x;
+      state.pointer.y = pt.y;
+      state.pointer.active = true;
+
+      if (state.mode === 'interactive' && state.isDragging) {
+        const dx = pt.x - state.dragStartX;
+        const dy = pt.y - state.dragStartY;
+        const maxPanX = state.W * 0.45 * state.userZoom;
+        const maxPanY = state.H * 0.45 * state.userZoom;
+        state.userPanX = clamp(state.dragPanStartX + dx, -maxPanX, maxPanX);
+        state.userPanY = clamp(state.dragPanStartY + dy, -maxPanY, maxPanY);
+      }
+    });
+
+    cv.addEventListener('pointerup', () => {
+      state.isDragging = false;
+    });
+
+    cv.addEventListener('pointerleave', () => {
+      state.isDragging = false;
+      state.pointer.active = false;
+    });
+
+    cv.addEventListener('wheel', (e) => {
+      if (state.mode !== 'interactive') return;
+      e.preventDefault();
+      const factor = e.deltaY < 0 ? 1.12 : 0.89;
+      state.userZoom = clamp(state.userZoom * factor, 1.0, 4.0);
+    }, { passive: false });
+
+    cv.addEventListener('dblclick', () => {
+      if (state.mode !== 'interactive') return;
+      state.userPanX = 0;
+      state.userPanY = 0;
+      state.userZoom = 1.0;
+      showToast('Camera reset');
+    });
+
+    window.addEventListener('resize', handleResize);
+
+    // ============================================================
+    //  INITIALIZE ON WINDOW LOAD
+    // ============================================================
+    window.onload = function () {
+      initSparkles();
+      state.sourceImage = createFallbackPortrait();
+      handleResize();
+      requestAnimationFrame(animate);
+    };
+  </script>
+</body>
+</html>
